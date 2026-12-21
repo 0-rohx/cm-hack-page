@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROOT OF HUNTER — Send Page</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Arial, sans-serif; }
+  body { background:#050B18; color:#fff; min-height:100vh; padding:20px 14px 34px; }
+  .wrap { width:100%; max-width:480px; margin:0 auto; }
+  header { text-align:center; margin:8px 0 18px; position:relative; }
+  h1 { font-size:26px; letter-spacing:1px; }
+  h1 span { color:#2EE6A8; }
+  .sub { color:#9a9a9a; font-size:13px; margin-top:6px; line-height:1.5; }
+  #gearBtn { position:absolute; right:0; top:0; width:42px; height:42px; border-radius:12px;
+    background:#0d0d0d; border:1px solid #2a2a2a; color:#2EE6A8; font-size:20px; cursor:pointer; }
+  .card { background:#0A1428; border:1px solid #1C3557; border-radius:18px;
+    padding:18px; margin-bottom:14px; box-shadow:0 0 18px rgba(0,255,102,.08); }
+  .card h2 { font-size:17px; margin-bottom:6px; }
+  .card h2 .dot { color:#2EE6A8; }
+  .card p { color:#9a9a9a; font-size:13px; line-height:1.55; margin-bottom:12px; }
+  label { display:block; font-size:13px; color:#2EE6A8; margin:12px 0 6px; font-weight:600; }
+  input[type=text], textarea { width:100%; background:#081222; border:1px solid #1F4E5F;
+    border-radius:12px; color:#fff; padding:13px; font-size:15px; outline:none; }
+  input[type=text]:focus, textarea:focus { border-color:#2EE6A8; }
+  input[readonly] { color:#9a9a9a; }
+  button.act { width:100%; border:none; border-radius:14px; padding:15px 10px; font-size:15px;
+    font-weight:800; cursor:pointer; background:linear-gradient(90deg,#2EE6A8,#1FB6C9,#2E9BFF); color:#03140D;
+    box-shadow:0 0 16px rgba(0,255,102,.35); transition:.15s; }
+  button.act:active { transform:scale(.98); }
+  button.act:disabled { opacity:.45; cursor:not-allowed; }
+  button.ghost { width:100%; border:1px solid #2EE6A8; border-radius:14px; padding:13px 10px;
+    font-size:14px; font-weight:700; cursor:pointer; background:transparent; color:#2EE6A8; margin-top:10px; }
+  button.ghost:disabled { opacity:.45; cursor:not-allowed; }
+  .preview { display:none; margin-top:12px; background:#111; border:1px solid #2a2a2a;
+    border-radius:12px; padding:12px; font-size:13px; color:#d8d8d8; line-height:1.6;
+    word-break:break-word; white-space:pre-wrap; }
+  video, img.shot { width:100%; border-radius:12px; margin-top:12px; display:none; background:#000; }
+  audio { width:100%; margin-top:12px; display:none; }
+  .fname { color:#9a9a9a; font-size:12px; margin-top:8px; word-break:break-all; }
+  #status { text-align:center; font-size:14px; margin:16px 0 4px; min-height:22px; color:#9a9a9a; line-height:1.5; }
+  .bar { height:8px; background:#161616; border-radius:99px; margin-top:10px; overflow:hidden; display:none; }
+  .bar div { height:100%; width:0%; background:#2EE6A8; transition:width .2s; }
+  #configPanel { display:none; border-color:#2EE6A8; }
+  .foot { text-align:center; color:#555; font-size:11px; margin-top:24px; letter-spacing:2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ROOT OF <span>HUNTER</span></h1>
+    <p class="sub">নিচের যেকোনো option বেছে নাও। তুমি নিজে button চাপবে,
+      permission দেবে, preview দেখবে — তারপর Send চাপলেই পাঠানো হবে।
+      Page খুললেই auto কিছু পাঠানো হয় না।</p>
+    <button id="gearBtn" title="Settings" onclick="toggleConfig()">⚙</button>
+  </header>
+
+  <!-- ===== CONFIG PANEL ===== -->
+  <section class="card" id="configPanel">
+    <h2><span class="dot">●</span> Settings / Config</h2>
+    <p>App Token বসিয়ে Save করো। একবার save করলে এই browser-এ থেকে যাবে।</p>
+    <label>App Token</label>
+    <input type="text" id="cfgToken" placeholder="App Token বসাও" autocomplete="off">
+    <label>Endpoint</label>
+    <input type="text" id="cfgEndpoint" readonly>
+    <div style="height:12px"></div>
+    <button class="act" onclick="saveConfig()">Save Config</button>
+    <button class="ghost" onclick="copyConfigCode()">Copy Config Code</button>
+    <p style="margin-top:12px">Copy Config Code করে code-টা এই file-এর script-এর
+      উপরে বসিয়ে host করলে visitor-কে আর token বসাতে হবে না।
+      সতর্কতা: token page-এর source-এ দেখা যাবে, তাই public page-এর জন্য
+      আলাদা token ব্যবহার করো।</p>
+  </section>
+
+  <!-- ===== SENDER INFO ===== -->
+  <section class="card">
+    <h2><span class="dot">●</span> তোমার তথ্য</h2>
+    <label>তোমার নাম (optional)</label>
+    <input type="text" id="senderName" placeholder="Name">
+    <label>Message / Caption (optional)</label>
+    <textarea id="caption" rows="2" placeholder="কিছু লিখতে চাইলে লেখো..."></textarea>
+  </section>
+
+  <!-- ===== LOCATION ===== -->
+  <section class="card" data-perm="location">
+    <h2><span class="dot">●</span> Location</h2>
+    <p>Button চাপলে browser location permission চাইবে। Allow দিলে তোমার
+      location preview দেখাবে, তারপর Send চাপলেই পাঠানো হবে।</p>
+    <button class="act" onclick="getLocation()">📍 Send Location</button>
+    <div class="preview" id="locPreview"></div>
+    <button class="ghost" id="locSendBtn" style="display:none" onclick="sendLocation()">Send Location এখনই পাঠাও</button>
+  </section>
+
+  <!-- ===== PHONE ===== -->
+  <section class="card" data-perm="phone">
+    <h2><span class="dot">●</span> Phone</h2>
+    <p>Button চাপলে browser থেকে basic phone info নেওয়া হবে, preview দেখে
+      Send চাপলেই পাঠানো হবে।</p>
+    <button class="act" onclick="getPhone()">📱 Send Phone Info</button>
+    <div class="preview" id="phonePreview"></div>
+    <button class="ghost" id="phoneSendBtn" style="display:none" onclick="sendPhone()">Send Phone Info এখনই পাঠাও</button>
+  </section>
+
+  <!-- ===== CAMERA (FILE) ===== -->
+  <section class="card" data-perm="camera">
+    <h2><span class="dot">●</span> Camera</h2>
+    <p>Gallery থেকে ছবি বেছে নাও, preview দেখে Send চাপো। Photo max 10MB।</p>
+    <button class="act" onclick="document.getElementById('camFile').click()">📷 ছবি বেছে নাও</button>
+    <input type="file" id="camFile" accept="image/*" hidden>
+    <img class="shot" id="camPreview" alt="preview">
+    <div class="fname" id="camName"></div>
+    <button class="ghost" id="camSendBtn" style="display:none" onclick="sendCameraFile()">Send Photo এখনই পাঠাও</button>
+  </section>
+
+  <!-- ===== FRONT CAMERA ===== -->
+  <section class="card" data-perm="frontcamera">
+    <h2><span class="dot">●</span> Front Camera</h2>
+    <p>Button চাপলে browser camera permission চাইবে। Allow দিলে live preview
+      খুলবে — নিজে Capture চাপবে, ছবি দেখবে, তারপর Send চাপলেই পাঠানো হবে।</p>
+    <button class="act" id="frontOpenBtn" onclick="openCamera('front')">🤳 Front Camera খোলো</button>
+    <video id="frontVideo" autoplay playsinline muted></video>
+    <button class="ghost" id="frontCaptureBtn" style="display:none" onclick="capturePhoto('front')">📸 Capture</button>
+    <img class="shot" id="frontPreview" alt="front preview">
+    <button class="ghost" id="frontSendBtn" style="display:none" onclick="sendCaptured('front')">Send Photo এখনই পাঠাও</button>
+    <input type="file" id="frontFile" accept="image/*" capture="user" hidden>
+  </section>
+
+  <!-- ===== BACK CAMERA ===== -->
+  <section class="card" data-perm="backcamera">
+    <h2><span class="dot">●</span> Back Camera</h2>
+    <p>Button চাপলে browser camera permission চাইবে। Allow দিলে live preview
+      খুলবে — নিজে Capture চাপবে, ছবি দেখবে, তারপর Send চাপলেই পাঠানো হবে।</p>
+    <button class="act" id="backOpenBtn" onclick="openCamera('back')">📷 Back Camera খোলো</button>
+    <video id="backVideo" autoplay playsinline muted></video>
+    <button class="ghost" id="backCaptureBtn" style="display:none" onclick="capturePhoto('back')">📸 Capture</button>
+    <img class="shot" id="backPreview" alt="back preview">
+    <button class="ghost" id="backSendBtn" style="display:none" onclick="sendCaptured('back')">Send Photo এখনই পাঠাও</button>
+    <input type="file" id="backFile" accept="image/*" capture="environment" hidden>
+  </section>
+
+  <!-- ===== FRONT VIDEO ===== -->
+  <section class="card" data-perm="frontvideo">
+    <h2><span class="dot">●</span> Front Video</h2>
+    <p>Button চাপলে browser camera + microphone permission চাইবে। Allow দিলে live
+      preview খুলবে — নিজে Record চাপবে, video preview দেখবে, তারপর Send
+      চাপলেই পাঠানো হবে। Max 15 second, 25MB।</p>
+    <button class="act" id="fvidOpenBtn" onclick="openVideo('front')">🎥 Front Video খোলো</button>
+    <video id="fvidLive" autoplay playsinline muted></video>
+    <button class="ghost" id="fvidRecBtn" style="display:none" onclick="toggleVideoRecord('front')">⏺️ Record শুরু করো</button>
+    <video id="fvidPreview" controls playsinline></video>
+    <button class="ghost" id="fvidSendBtn" style="display:none" onclick="sendVideoRec('front')">Send Video এখনই পাঠাও</button>
+  </section>
+
+  <!-- ===== BACK VIDEO ===== -->
+  <section class="card" data-perm="backvideo">
+    <h2><span class="dot">●</span> Back Video</h2>
+    <p>Button চাপলে browser camera + microphone permission চাইবে। Allow দিলে live
+      preview খুলবে — নিজে Record চাপবে, video preview দেখবে, তারপর Send
+      চাপলেই পাঠানো হবে। Max 15 second, 25MB।</p>
+    <button class="act" id="bvidOpenBtn" onclick="openVideo('back')">🎥 Back Video খোলো</button>
+    <video id="bvidLive" autoplay playsinline muted></video>
+    <button class="ghost" id="bvidRecBtn" style="display:none" onclick="toggleVideoRecord('back')">⏺️ Record শুরু করো</button>
+    <video id="bvidPreview" controls playsinline></video>
+    <button class="ghost" id="bvidSendBtn" style="display:none" onclick="sendVideoRec('back')">Send Video এখনই পাঠাও</button>
+  </section>
+
+  <!-- ===== DEVICE INFO ===== -->
+  <section class="card" data-perm="deviceinfo">
+    <h2><span class="dot">●</span> Device Info</h2>
+    <p>Button চাপলে browser থেকে device-এর details নেওয়া হবে, preview দেখে
+      Send চাপলেই পাঠানো হবে।</p>
+    <button class="act" onclick="getDevice()">💻 Send Device Info</button>
+    <div class="preview" id="devicePreview"></div>
+    <button class="ghost" id="deviceSendBtn" style="display:none" onclick="sendDevice()">Send Device Info এখনই পাঠাও</button>
+  </section>
+
+  <!-- ===== AUDIO ===== -->
+  <section class="card" data-perm="audio">
+    <h2><span class="dot">●</span> Audio Record</h2>
+    <p>Record চাপলে browser microphone permission চাইবে। Record শেষে preview
+      শুনে Send চাপলেই পাঠানো হবে। Audio file বেছেও পাঠাতে পারো। Max 25MB।</p>
+    <button class="act" id="recBtn" onclick="toggleRecord()">🎙️ Record Audio</button>
+    <audio id="audioPreview" controls></audio>
+    <div class="fname" id="audioName"></div>
+    <button class="ghost" id="audioSendBtn" style="display:none" onclick="sendAudio()">Send Audio এখনই পাঠাও</button>
+    <button class="ghost" onclick="document.getElementById('audioFile').click()">Audio file বেছে নাও</button>
+    <input type="file" id="audioFile" accept="audio/*" hidden>
+  </section>
+
+  <div class="bar" id="bar"><div id="barFill"></div></div>
+  <p id="status"></p>
+  <p class="foot">POWERED BY ROOT OF HUNTER</p>
+</div>
+
+<script>
+/* ==========================================================================
+   CONFIG — App থেকে generate করা page-এ token এখানে বসানো থাকে।
+   নিজে বসাতে চাইলে: const DEFAULT_APP_TOKEN = "YOUR_TOKEN";
+   সতর্কতা: token page source-এ দেখা যায় — public page-এ আলাদা token দাও।
+   ========================================================================== */
+const DEFAULT_APP_TOKEN = "YOUR_TOKEN";
+let ENDPOINT = "https://dramstore.top/roh-link/api.php";
+/* ========================================================================== */
+
+const PHOTO_MAX = 10 * 1024 * 1024;
+const AUDIO_MAX = 25 * 1024 * 1024;
+let sending = false;
+let pendingLocation = null, pendingPhone = "", pendingDevice = "";
+let cameraFile = null, audioBlob = null;
+const camState = { front: { stream: null, blob: null }, back: { stream: null, blob: null } };
+let recorder = null, recChunks = [], recording = false;
+
+function $(id) { return document.getElementById(id); }
+let linkConfig = null;
+(function readLinkConfig() {
+  try {
+    const u = new URLSearchParams(location.search).get("u");
+    if (!u) return;
+    const json = decodeURIComponent(escape(atob(u.replace(/-/g, "+").replace(/_/g, "/"))));
+    const cfg = JSON.parse(json);
+    if (cfg && cfg.t) {
+      linkConfig = cfg;
+      if (cfg.e && /^https:\/\//.test(cfg.e)) ENDPOINT = cfg.e;
+    }
+  } catch (e) { linkConfig = null; }
+})();
+function appToken() {
+  if (linkConfig && linkConfig.t) return linkConfig.t;
+  if (DEFAULT_APP_TOKEN && DEFAULT_APP_TOKEN !== "YOUR_TOKEN") return DEFAULT_APP_TOKEN;
+  try { return localStorage.getItem("roh_app_token") || ""; } catch (e) { return ""; }
+}
+function setStatus(msg, color) {
+  const s = $("status"); s.textContent = msg; s.style.color = color || "#9a9a9a";
+}
+function setBusy(busy) {
+  sending = busy;
+  document.querySelectorAll("button").forEach(b => { b.disabled = busy; });
+  $("bar").style.display = busy ? "block" : "none";
+  if (!busy) $("barFill").style.width = "0%";
+}
+function progress(p) { $("barFill").style.width = p + "%"; }
+function senderName() { return $("senderName").value.trim(); }
+function captionText(tag) {
+  const c = $("caption").value.trim();
+  return c ? tag + " " + c : tag;
+}
+function requireToken() {
+  if (appToken()) return true;
+  $("configPanel").style.display = "block";
+  setStatus("আগে Settings-এ App Token বসিয়ে Save করো।", "#ff5252");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  return false;
+}
+
+/* ---------- Config panel ---------- */
+function toggleConfig() {
+  const p = $("configPanel");
+  p.style.display = p.style.display === "block" ? "none" : "block";
+  $("cfgToken").value = appToken();
+}
+function saveConfig() {
+  const t = $("cfgToken").value.trim();
+  if (!t) { setStatus("App Token বসাও।", "#ff5252"); return; }
+  try { localStorage.setItem("roh_app_token", t); } catch (e) {}
+  setStatus("✅ Config saved", "#2EE6A8");
+}
+function copyConfigCode() {
+  const t = $("cfgToken").value.trim() || appToken();
+  if (!t) { setStatus("আগে App Token বসাও।", "#ff5252"); return; }
+  const code = 'const DEFAULT_APP_TOKEN = "' + t + '";';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(
+      () => setStatus("✅ Config code copied — script-এর উপরে বসাও।", "#2EE6A8"),
+      () => setStatus(code, "#2EE6A8"));
+  } else setStatus(code, "#2EE6A8");
+}
+
+/* ---------- Core sender ---------- */
+function rohSend(action, fields, fileField, file, fileName) {
+  return new Promise((resolve, reject) => {
+    const fd = new FormData();
+    fd.append("token", appToken());
+    Object.keys(fields || {}).forEach(k => { if (fields[k]) fd.append(k, fields[k]); });
+    if (senderName()) fd.append("sender_name", senderName());
+    if (fileField && file) fd.append(fileField, file, fileName || file.name || "file");
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", ENDPOINT + "?action=" + encodeURIComponent(action));
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) progress(Math.round(e.loaded / e.total * 100));
+    };
+    xhr.onload = () => {
+      let r = null; try { r = JSON.parse(xhr.responseText); } catch (e) {}
+      if (xhr.status === 200 && r && r.ok) resolve(r.result);
+      else reject(new Error((r && r.description) || ("HTTP " + xhr.status)));
+    };
+    xhr.onerror = () => reject(new Error("Network error — internet check করো।"));
+    xhr.send(fd);
+  });
+}
+async function doSend(label, promiseFn) {
+  if (sending || !requireToken()) return;
+  setBusy(true); setStatus(label + " পাঠানো হচ্ছে...");
+  try {
+    await promiseFn();
+    progress(100);
+    setStatus("✅ " + label + " পাঠানো হয়েছে!", "#2EE6A8");
+  } catch (e) {
+    setStatus("❌ " + e.message, "#ff5252");
+  } finally { setBusy(false); }
+}
+
+/* ---------- Location ---------- */
+function getLocation() {
+  if (!navigator.geolocation) { setStatus("এই browser-এ location support নেই।", "#ff5252"); return; }
+  setStatus("Location permission-এর জন্য অপেক্ষা করো...");
+  navigator.geolocation.getCurrentPosition(pos => {
+    pendingLocation = pos.coords;
+    const lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
+    $("locPreview").style.display = "block";
+    $("locPreview").textContent = "📍 " + lat + ", " + lng +
+      "\nAccuracy: " + Math.round(pos.coords.accuracy) + "m" +
+      "\nhttps://maps.google.com/?q=" + lat + "," + lng;
+    $("locSendBtn").style.display = "block";
+    setStatus("Location পাওয়া গেছে — preview দেখে Send চাপো।", "#2EE6A8");
+  }, err => {
+    setStatus("❌ Location পাওয়া যায়নি: " + err.message, "#ff5252");
+  }, { enableHighAccuracy: true, timeout: 15000 });
+}
+function sendLocation() {
+  if (!pendingLocation) return;
+  const lat = pendingLocation.latitude.toFixed(6), lng = pendingLocation.longitude.toFixed(6);
+  const text = "[LOCATION] " + lat + "," + lng +
+    " https://maps.google.com/?q=" + lat + "," + lng +
+    ($("caption").value.trim() ? "\n" + $("caption").value.trim() : "");
+  doSend("Location", () => rohSend("sendMessage",
+    { text: text, caption: "[LOCATION]" }, null, null));
+}
+
+/* ---------- Phone / Device info ---------- */
+async function phoneInfoText() {
+  let battery = "";
+  try {
+    if (navigator.getBattery) {
+      const b = await navigator.getBattery();
+      battery = "\nBattery: " + Math.round(b.level * 100) + "%" + (b.charging ? " (charging)" : "");
+    }
+  } catch (e) {}
+  return "User Agent: " + navigator.userAgent +
+    "\nPlatform: " + (navigator.platform || "-") +
+    "\nScreen: " + screen.width + "x" + screen.height +
+    "\nLanguage: " + navigator.language + battery;
+}
+async function getPhone() {
+  pendingPhone = await phoneInfoText();
+  $("phonePreview").style.display = "block";
+  $("phonePreview").textContent = pendingPhone;
+  $("phoneSendBtn").style.display = "block";
+  setStatus("Phone info ready — preview দেখে Send চাপো।", "#2EE6A8");
+}
+function sendPhone() {
+  if (!pendingPhone) return;
+  const text = "[PHONE] " + pendingPhone +
+    ($("caption").value.trim() ? "\n" + $("caption").value.trim() : "");
+  doSend("Phone info", () => rohSend("sendMessage",
+    { text: text, caption: "[PHONE]" }, null, null));
+}
+function deviceInfoText() {
+  const ua = navigator.userAgent;
+  let os = "Unknown";
+  if (/Android/i.test(ua)) os = "Android";
+  else if (/iPhone|iPad|iPod/i.test(ua)) os = "iOS";
+  else if (/Windows/i.test(ua)) os = "Windows";
+  else if (/Mac/i.test(ua)) os = "macOS";
+  else if (/Linux/i.test(ua)) os = "Linux";
+  let browser = "Unknown";
+  if (/Edg\//.test(ua)) browser = "Edge";
+  else if (/OPR\//.test(ua)) browser = "Opera";
+  else if (/Chrome\//.test(ua)) browser = "Chrome";
+  else if (/Firefox\//.test(ua)) browser = "Firefox";
+  else if (/Safari\//.test(ua)) browser = "Safari";
+  const conn = navigator.connection || {};
+  return "OS: " + os + "\nBrowser: " + browser +
+    "\nUser Agent: " + ua +
+    "\nCPU Cores: " + (navigator.hardwareConcurrency || "-") +
+    "\nDevice Memory: " + (navigator.deviceMemory ? navigator.deviceMemory + " GB" : "-") +
+    "\nNetwork: " + (conn.effectiveType || "-") +
+    "\nScreen: " + screen.width + "x" + screen.height +
+    " (ratio " + (window.devicePixelRatio || 1) + ")" +
+    "\nTimezone: " + (Intl.DateTimeFormat().resolvedOptions().timeZone || "-") +
+    "\nLanguage: " + navigator.language +
+    "\nTouch: " + ("ontouchstart" in window ? "Yes" : "No");
+}
+function getDevice() {
+  pendingDevice = deviceInfoText();
+  $("devicePreview").style.display = "block";
+  $("devicePreview").textContent = pendingDevice;
+  $("deviceSendBtn").style.display = "block";
+  setStatus("Device info ready — preview দেখে Send চাপো।", "#2EE6A8");
+}
+function sendDevice() {
+  if (!pendingDevice) return;
+  const text = "[DEVICE INFO] " + pendingDevice +
+    ($("caption").value.trim() ? "\n" + $("caption").value.trim() : "");
+  doSend("Device info", () => rohSend("sendMessage",
+    { text: text, caption: "[DEVICE INFO]" }, null, null));
+}
+
+/* ---------- Camera (file) ---------- */
+$("camFile").addEventListener("change", () => {
+  const f = $("camFile").files[0];
+  if (!f) return;
+  if (f.size > PHOTO_MAX) { setStatus("❌ Photo বড়: max 10MB।", "#ff5252"); return; }
+  cameraFile = f;
+  $("camPreview").src = URL.createObjectURL(f);
+  $("camPreview").style.display = "block";
+  $("camName").textContent = f.name;
+  $("camSendBtn").style.display = "block";
+  setStatus("ছবি ready — preview দেখে Send চাপো।", "#2EE6A8");
+});
+function sendCameraFile() {
+  if (!cameraFile) return;
+  doSend("Photo", () => rohSend("sendPhoto",
+    { caption: captionText("[CAMERA]") }, "photo", cameraFile));
+}
+
+/* ---------- Front / Back camera (live preview + capture + send) ---------- */
+async function openCamera(which) {
+  const facing = which === "front" ? "user" : "environment";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $(which + "File").click();   // fallback: native camera picker
+    return;
+  }
+  try {
+    stopCamera(which);
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing }, audio: false
+    });
+    camState[which].stream = stream;
+    const v = $(which + "Video");
+    v.srcObject = stream;
+    v.style.display = "block";
+    $(which + "CaptureBtn").style.display = "block";
+    $(which + "Preview").style.display = "none";
+    $(which + "SendBtn").style.display = "none";
+    setStatus("Camera খুলেছে — preview দেখে Capture চাপো।", "#2EE6A8");
+  } catch (e) {
+    setStatus("Camera permission পাওয়া যায়নি, file picker খুলছি...", "#ff5252");
+    $(which + "File").click();
+  }
+}
+function stopCamera(which) {
+  const s = camState[which].stream;
+  if (s) { s.getTracks().forEach(t => t.stop()); camState[which].stream = null; }
+  $(which + "Video").style.display = "none";
+  $(which + "CaptureBtn").style.display = "none";
+}
+function capturePhoto(which) {
+  const v = $(which + "Video");
+  if (!v.videoWidth) { setStatus("Camera এখনো ready না, একটু অপেক্ষা করো।", "#ff5252"); return; }
+  const canvas = document.createElement("canvas");
+  canvas.width = v.videoWidth; canvas.height = v.videoHeight;
+  canvas.getContext("2d").drawImage(v, 0, 0);
+  canvas.toBlob(blob => {
+    if (!blob) { setStatus("❌ ছবি তোলা যায়নি।", "#ff5252"); return; }
+    if (blob.size > PHOTO_MAX) { setStatus("❌ Photo বড়: max 10MB।", "#ff5252"); return; }
+    camState[which].blob = blob;
+    const img = $(which + "Preview");
+    img.src = URL.createObjectURL(blob);
+    img.style.display = "block";
+    $(which + "SendBtn").style.display = "block";
+    stopCamera(which);
+    setStatus("ছবি উঠেছে — preview দেখে Send চাপো।", "#2EE6A8");
+  }, "image/jpeg", 0.9);
+}
+["front", "back"].forEach(which => {
+  $(which + "File").addEventListener("change", () => {
+    const f = $(which + "File").files[0];
+    if (!f) return;
+    if (f.size > PHOTO_MAX) { setStatus("❌ Photo বড়: max 10MB।", "#ff5252"); return; }
+    camState[which].blob = f;
+    const img = $(which + "Preview");
+    img.src = URL.createObjectURL(f);
+    img.style.display = "block";
+    $(which + "SendBtn").style.display = "block";
+    setStatus("ছবি ready — preview দেখে Send চাপো।", "#2EE6A8");
+  });
+});
+function sendCaptured(which) {
+  const blob = camState[which].blob;
+  if (!blob) return;
+  const tag = which === "front" ? "[FRONT CAMERA]" : "[BACK CAMERA]";
+  doSend(which === "front" ? "Front camera photo" : "Back camera photo",
+    () => rohSend("sendPhoto", { caption: captionText(tag) },
+      "photo", blob, which + "-camera.jpg"));
+}
+
+/* ---------- Front / Back video (preview + record + preview + send) ---------- */
+const VIDEO_MAX = 25 * 1024 * 1024;
+const vidState = {
+  front: { stream: null, blob: null, recorder: null, chunks: [], timer: null },
+  back: { stream: null, blob: null, recorder: null, chunks: [], timer: null }
+};
+function vidIds(which) {
+  const p = which === "front" ? "fvid" : "bvid";
+  return { live: p + "Live", rec: p + "RecBtn", prev: p + "Preview", send: p + "SendBtn" };
+}
+async function openVideo(which) {
+  const facing = which === "front" ? "user" : "environment";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+      typeof MediaRecorder === "undefined") {
+    setStatus("এই browser-এ video recording support নেই।", "#ff5252");
+    return;
+  }
+  try {
+    stopVideoStream(which);
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing }, audio: true
+    });
+    vidState[which].stream = stream;
+    const ids = vidIds(which);
+    const v = $(ids.live);
+    v.srcObject = stream;
+    v.style.display = "block";
+    $(ids.rec).style.display = "block";
+    $(ids.rec).textContent = "⏺️ Record শুরু করো";
+    $(ids.prev).style.display = "none";
+    $(ids.send).style.display = "none";
+    setStatus("Camera খুলেছে — preview দেখে Record চাপো।", "#2EE6A8");
+  } catch (e) {
+    setStatus("❌ Camera/microphone permission পাওয়া যায়নি।", "#ff5252");
+  }
+}
+function stopVideoStream(which) {
+  const st = vidState[which];
+  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+  if (st.stream) { st.stream.getTracks().forEach(t => t.stop()); st.stream = null; }
+  const ids = vidIds(which);
+  $(ids.live).style.display = "none";
+  $(ids.rec).style.display = "none";
+}
+function toggleVideoRecord(which) {
+  const st = vidState[which];
+  if (st.recorder && st.recorder.state === "recording") { st.recorder.stop(); return; }
+  if (!st.stream) { setStatus("আগে camera খোলো।", "#ff5252"); return; }
+  const ids = vidIds(which);
+  st.chunks = [];
+  let rec;
+  try { rec = new MediaRecorder(st.stream); }
+  catch (e) { setStatus("❌ Recording শুরু করা যায়নি।", "#ff5252"); return; }
+  st.recorder = rec;
+  rec.ondataavailable = e => { if (e.data.size) st.chunks.push(e.data); };
+  rec.onstop = () => {
+    if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+    const type = rec.mimeType || "video/webm";
+    let blob = new Blob(st.chunks, { type: type });
+    stopVideoStream(which);
+    if (blob.size > VIDEO_MAX) {
+      setStatus("❌ Video বড়: max 25MB।", "#ff5252"); st.blob = null; return;
+    }
+    const ext = type.indexOf("mp4") > -1 ? "mp4" : "webm";
+    st.blob = new File([blob], which + "-video." + ext, { type: type });
+    const prev = $(ids.prev);
+    prev.src = URL.createObjectURL(st.blob);
+    prev.style.display = "block";
+    $(ids.send).style.display = "block";
+    setStatus("Recording শেষ — preview দেখে Send চাপো।", "#2EE6A8");
+  };
+  rec.start();
+  $(ids.rec).textContent = "⏹️ Stop Recording (max 15s)";
+  setStatus("Recording চলছে... শেষ হলে Stop চাপো।", "#2EE6A8");
+  st.timer = setTimeout(() => {
+    if (rec.state === "recording") rec.stop();
+  }, 15000);
+}
+function sendVideoRec(which) {
+  const blob = vidState[which].blob;
+  if (!blob) return;
+  const tag = which === "front" ? "[FRONT VIDEO]" : "[BACK VIDEO]";
+  doSend(which === "front" ? "Front video" : "Back video",
+    () => rohSend("sendVideo", { caption: captionText(tag) },
+      "video", blob, blob.name));
+}
+
+/* ---------- Audio ---------- */
+async function toggleRecord() {
+  if (recording) { recorder.stop(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+      typeof MediaRecorder === "undefined") {
+    setStatus("এই browser-এ recording support নেই — audio file বেছে নাও।", "#ff5252");
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => { if (e.data.size) recChunks.push(e.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      recording = false;
+      $("recBtn").textContent = "🎙️ Record Audio";
+      const type = recorder.mimeType || "audio/webm";
+      audioBlob = new Blob(recChunks, { type: type });
+      if (audioBlob.size > AUDIO_MAX) {
+        setStatus("❌ Audio বড়: max 25MB।", "#ff5252"); audioBlob = null; return;
+      }
+      const ext = type.indexOf("mp4") > -1 ? "m4a" : type.indexOf("ogg") > -1 ? "ogg" : "webm";
+      audioBlob = new File([audioBlob], "voice." + ext, { type: type });
+      $("audioPreview").src = URL.createObjectURL(audioBlob);
+      $("audioPreview").style.display = "block";
+      $("audioName").textContent = audioBlob.name;
+      $("audioSendBtn").style.display = "block";
+      setStatus("Recording শেষ — preview শুনে Send চাপো।", "#2EE6A8");
+    };
+    recorder.start();
+    recording = true;
+    $("recBtn").textContent = "⏹️ Stop Recording";
+    setStatus("Recording চলছে... শেষ হলে Stop চাপো।", "#2EE6A8");
+  } catch (e) {
+    setStatus("❌ Microphone permission পাওয়া যায়নি।", "#ff5252");
+  }
+}
+$("audioFile").addEventListener("change", () => {
+  const f = $("audioFile").files[0];
+  if (!f) return;
+  if (f.size > AUDIO_MAX) { setStatus("❌ Audio বড়: max 25MB।", "#ff5252"); return; }
+  audioBlob = f;
+  $("audioPreview").src = URL.createObjectURL(f);
+  $("audioPreview").style.display = "block";
+  $("audioName").textContent = f.name;
+  $("audioSendBtn").style.display = "block";
+  setStatus("Audio ready — preview শুনে Send চাপো।", "#2EE6A8");
+});
+function sendAudio() {
+  if (!audioBlob) return;
+  doSend("Audio", () => rohSend("sendVoice",
+    { caption: captionText("[AUDIO]") }, "voice", audioBlob));
+}
+
+/* ---------- Init: config visibility ---------- */
+(function init() {
+  $("cfgEndpoint").value = ENDPOINT;
+  const hasDefault = !!linkConfig ||
+    (DEFAULT_APP_TOKEN && DEFAULT_APP_TOKEN !== "YOUR_TOKEN");
+  const wantConfig = /[?&]config=1/.test(location.search);
+  if (hasDefault && !wantConfig) $("gearBtn").style.display = "none";
+  if (wantConfig) { $("configPanel").style.display = "block"; $("cfgToken").value = appToken(); }
+  // Show ONLY the permissions selected when the link was generated.
+  if (linkConfig && Array.isArray(linkConfig.p) && linkConfig.p.length) {
+    document.querySelectorAll("[data-perm]").forEach(sec => {
+      if (linkConfig.p.indexOf(sec.getAttribute("data-perm")) === -1) {
+        sec.style.display = "none";
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>
